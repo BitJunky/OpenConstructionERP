@@ -195,6 +195,7 @@ import {
 } from '../../features/takeoff/lib/takeoff-order';
 import { seedAnnotationCounters } from '../../features/takeoff/lib/takeoff-labels';
 import { displayGroupName } from '../../features/takeoff/lib/group-labels';
+import { useOneClick } from '../../features/takeoff/components/oneclick/useOneClick';
 import {
   effectiveQuantity,
   effectiveUnit,
@@ -6680,6 +6681,16 @@ export default function TakeoffViewerModule({
         setMeasurements((prev) => [...prev, op.measurement]);
         break;
 
+      case 'add_measurements': {
+        const gone = new Set(op.measurements.map((m) => m.id));
+        setMeasurements((prev) => {
+          for (const m of prev) if (gone.has(m.id) && m.serverId) registerDeletion(m.serverId);
+          return prev.filter((m) => !gone.has(m.id));
+        });
+        setSelectedMeasurementId((sel) => (sel && gone.has(sel) ? null : sel));
+        break;
+      }
+
       case 'change_annotation': {
         // Capture the CURRENT (about-to-be-overwritten) annotation for the redo
         // frame SYNCHRONOUSLY from the live ref (issue #383). Reading it inside
@@ -6790,6 +6801,10 @@ export default function TakeoffViewerModule({
       case 'complete_measurement':
         setMeasurements((prev) => [...prev, op.measurement]);
         setActivePoints([]);
+        break;
+
+      case 'add_measurements':
+        setMeasurements((prev) => [...prev, ...op.measurements]);
         break;
 
       case 'add_count_point':
@@ -6951,6 +6966,22 @@ export default function TakeoffViewerModule({
       setAnnotationColor(DEFAULT_ANNOTATION_COLORS[tool]);
     }
   }, [activeTool, finishDrag]);
+
+  const oneClick = useOneClick({
+    pdfDoc,
+    page: currentPage,
+    zoom,
+    pageSize: pageSizePdf(),
+    scale,
+    group: activeGroup,
+    measurements,
+    setMeasurements,
+    pushUndo,
+    nextAnnotation,
+    format: formatMeasurement,
+    toast: (kind, title, message) => addToast({ type: kind, title, message }),
+    onEnter: () => selectTool('select'),
+  });
 
   /** Keyboard shortcuts: per-tool letters, Ctrl+Z/Y redo/undo, Esc cancel,
    *  Space (pan), Shift (ortho lock), Shift+1/2/3 (fit width / page /
@@ -8540,6 +8571,7 @@ export default function TakeoffViewerModule({
                   <ChevronDown size={12} />
                 </summary>
                 <div className={`${TB_MENU} right-0 w-72`}>
+                  {oneClick.menuItem}
                   <button
                     type="button"
                     onClick={(e) => { closeTbMenu(e.currentTarget); void handleRecognize(); }}
@@ -9055,6 +9087,8 @@ export default function TakeoffViewerModule({
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
               />
+
+              {oneClick.layer}
 
               {/* Hover tooltip and the text-annotation input STAY inside the
                   scroll container: both are positioned in canvas coordinates and
