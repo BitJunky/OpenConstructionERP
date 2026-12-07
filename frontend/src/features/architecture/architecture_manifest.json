@@ -361677,10 +361677,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 64,
+      "ts_files": 73,
       "css_files": 0,
-      "test_files": 28,
-      "total_files": 65
+      "test_files": 31,
+      "total_files": 75
     },
     {
       "name": "tasks",
@@ -364098,7 +364098,7 @@
     "total_schemas": 5487,
     "total_python_files": 4259,
     "frontend_features": 261,
-    "frontend_ts_files": 4740,
+    "frontend_ts_files": 4753,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
